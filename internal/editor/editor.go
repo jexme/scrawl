@@ -197,6 +197,13 @@ type monitor struct {
 		shapes []annotate.Shape
 	}
 	shift bool // Shift is held (the last pointer event): straight lines and squares
+	// moved: the window has had a real pointer motion. Until then the cursor position is the one
+	// the compositor reported when the window appeared, and GNOME computes it through the window
+	// still shrunk by its opening animation: a press right after the overlay appears lands far
+	// from the cursor. Such a press waits in pressPending for the first motion, which carries
+	// the true position.
+	moved        bool
+	pressPending bool
 
 	editing bool
 	editAt  f32.Point
@@ -638,14 +645,31 @@ func (m *monitor) handlePointer(gtx layout.Context, toFrame func(f32.Point) f32.
 		m.hover = p
 		m.hoverIn = e.Kind != pointer.Leave
 		m.shift = e.Modifiers.Contain(key.ModShift)
+		if e.Kind == pointer.Move || e.Kind == pointer.Drag {
+			m.moved = true
+		}
 		switch e.Kind {
 		case pointer.Press:
 			if e.Buttons.Contain(pointer.ButtonPrimary) {
-				m.press(p)
+				if m.moved {
+					m.press(p)
+				} else {
+					m.pressPending = true
+				}
 			}
 		case pointer.Drag:
+			if m.pressPending {
+				m.pressPending = false
+				m.press(p)
+			}
 			m.drag(p)
 		case pointer.Release:
+			if m.pressPending {
+				// A click without any motion at all: its position is not known, so it is dropped
+				// rather than applied to a wrong spot.
+				m.pressPending = false
+				continue
+			}
 			m.release(p)
 		case pointer.Scroll:
 			m.scroll(e.Scroll.Y)

@@ -62,6 +62,80 @@ func TestSelectionSurvivesRelease(t *testing.T) {
 	}
 }
 
+// A press before any pointer motion in the window carries the position the compositor
+// reported when the window appeared: GNOME computes it through the window still shrunk by its
+// opening animation. The selection must start at the first real motion, not at that point.
+func TestPressBeforeFirstMotionUsesMotionPosition(t *testing.T) {
+	testenv.Config(t, t.TempDir())
+	const W, H = 800, 600
+	m := newMonitor(Config{Fresh: true}, &screencast.Frame{Img: image.NewRGBA(image.Rect(0, 0, W, H))}, func() {})
+	size := image.Pt(W, H)
+	var r input.Router
+	var ops op.Ops
+	frame := func() {
+		ops.Reset()
+		gtx := layout.Context{Ops: &ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(size), Source: r.Source()}
+		m.layout(gtx, size)
+		r.Frame(&ops)
+	}
+	frame()
+	frame()
+	send := func(e pointer.Event) {
+		e.Source = pointer.Mouse
+		r.Queue(e)
+		frame()
+	}
+
+	// The real cursor is at (300, 250); the stale position from the window's appearance is (210, 60).
+	send(pointer.Event{Kind: pointer.Press, Buttons: pointer.ButtonPrimary, Position: f32.Pt(210, 60)})
+	if m.dragging {
+		t.Fatalf("a press without motion must wait for the true position, sel=%v", m.sel)
+	}
+	send(pointer.Event{Kind: pointer.Move, Buttons: pointer.ButtonPrimary, Position: f32.Pt(301, 251)})
+	send(pointer.Event{Kind: pointer.Move, Buttons: pointer.ButtonPrimary, Position: f32.Pt(500, 400)})
+	send(pointer.Event{Kind: pointer.Release, Position: f32.Pt(500, 400)})
+	if want := image.Rect(301, 251, 500, 400); !m.hasSel || m.sel != want {
+		t.Fatalf("selection %v (hasSel=%v), expected %v", m.sel, m.hasSel, want)
+	}
+
+	// After a motion the window trusts press positions: the next selection starts where pressed.
+	send(pointer.Event{Kind: pointer.Move, Position: f32.Pt(50, 50)})
+	send(pointer.Event{Kind: pointer.Press, Buttons: pointer.ButtonPrimary, Position: f32.Pt(50, 50)})
+	send(pointer.Event{Kind: pointer.Move, Buttons: pointer.ButtonPrimary, Position: f32.Pt(150, 120)})
+	send(pointer.Event{Kind: pointer.Release, Position: f32.Pt(150, 120)})
+	if want := image.Rect(50, 50, 150, 120); m.sel != want {
+		t.Errorf("second selection %v, expected %v", m.sel, want)
+	}
+}
+
+// A click with no motion at all before it has no known position and is dropped.
+func TestClickBeforeFirstMotionIsDropped(t *testing.T) {
+	testenv.Config(t, t.TempDir())
+	const W, H = 800, 600
+	m := newMonitor(Config{Fresh: true}, &screencast.Frame{Img: image.NewRGBA(image.Rect(0, 0, W, H))}, func() {})
+	sel := image.Rect(100, 100, 400, 300)
+	m.sel, m.hasSel = sel, true
+	m.setTool(annotate.ToolText)
+	size := image.Pt(W, H)
+	var r input.Router
+	var ops op.Ops
+	frame := func() {
+		ops.Reset()
+		gtx := layout.Context{Ops: &ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(size), Source: r.Source()}
+		m.layout(gtx, size)
+		r.Frame(&ops)
+	}
+	frame()
+	frame()
+	r.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(200, 200)})
+	frame()
+	r.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(200, 200)})
+	frame()
+	if m.editing || m.dragging || m.pressPending || m.sel != sel {
+		t.Errorf("the click must change nothing: editing=%v dragging=%v pending=%v sel=%v", m.editing, m.dragging, false, m.sel)
+	}
+}
+
 // Shift while drawing with the pen makes a straight line from the start of the stroke;
 // without Shift the stroke stays freehand.
 func TestShiftStraightPenLine(t *testing.T) {
@@ -87,6 +161,8 @@ func TestShiftStraightPenLine(t *testing.T) {
 	}
 
 	// A wavy stroke with Shift held at the end: a straight horizontal line.
+	r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: f32.Pt(100, 200)})
+	frame()
 	send(pointer.Press, 100, 200, 0)
 	send(pointer.Move, 150, 230, 0)
 	send(pointer.Move, 200, 190, 0)
