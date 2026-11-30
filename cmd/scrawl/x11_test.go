@@ -169,8 +169,19 @@ func TestOverlayWindowsPerMonitorOnX11(t *testing.T) {
 	}()
 	log := runFakeWM(t, display, []image.Rectangle{left, right})
 
+	// The tray icon is on by default, and a screenshot would start it as a detached process
+	// (its own session) that outlives the test. Hide it in the temporary config.
+	// The config folder is separate: dir/scrawl is already the binary.
+	configHome := filepath.Join(dir, "config")
+	if err := os.MkdirAll(filepath.Join(configHome, "scrawl"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(configHome, "scrawl", "config.json"), []byte(`{"tray_icon": false}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	// Hide Wayland: libwayland without WAYLAND_DISPLAY still looks for wayland-0 in XDG_RUNTIME_DIR.
-	env := []string{"HOME=" + dir, "XDG_CONFIG_HOME=" + dir, "XDG_CACHE_HOME=" + dir, "XDG_RUNTIME_DIR=" + dir,
+	env := []string{"HOME=" + dir, "XDG_CONFIG_HOME=" + configHome, "XDG_CACHE_HOME=" + dir, "XDG_RUNTIME_DIR=" + dir,
 		"DISPLAY=" + display, "PATH=" + os.Getenv("PATH"), "LIBGL_ALWAYS_SOFTWARE=1"}
 	app := exec.Command(bin, "-fresh", "-exit-after", "3s")
 	app.Env = env
