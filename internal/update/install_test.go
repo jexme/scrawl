@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -134,7 +135,8 @@ func TestDetect(t *testing.T) {
 	if m := detect(exe); m != MethodReplace {
 		t.Errorf("папка, куда можно писать: %d", m)
 	}
-	if os.Geteuid() != 0 {
+	// Unix permissions: a folder without write access (root and Windows ignore the bits).
+	if os.Geteuid() != 0 && runtime.GOOS != "windows" {
 		ro := filepath.Join(dir, "ro")
 		os.Mkdir(ro, 0o500)
 		defer os.Chmod(ro, 0o700)
@@ -172,7 +174,7 @@ func TestInstallFromArchive(t *testing.T) {
 	if b, _ := os.ReadFile(exe); string(b) != "NEW" {
 		t.Errorf("файл не заменён: %q", b)
 	}
-	if fi, _ := os.Stat(exe); fi.Mode().Perm() != 0o755 {
+	if fi, _ := os.Stat(exe); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o755 {
 		t.Errorf("права %v", fi.Mode())
 	}
 	if !strings.Contains(msg, "v9.0.0") || len(lines) == 0 {
