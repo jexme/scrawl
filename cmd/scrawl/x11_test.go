@@ -24,6 +24,11 @@ type wmLog struct {
 	mapped     map[xproto.Window]bool
 	moved      map[xproto.Window]image.Point // position from ConfigureRequest
 	fullscreen map[xproto.Window]bool        // a _NET_WM_STATE_FULLSCREEN request arrived
+	// What the window was like when it asked to be mapped: its geometry and whether its
+	// _NET_WM_STATE property already said fullscreen. A manager that drops the request
+	// sent right after mapping (GNOME on X11 did) still makes such a window fullscreen.
+	mapRect       map[xproto.Window]image.Rectangle
+	mapFullscreen map[xproto.Window]bool
 }
 
 // runFakeWM takes over the root window as a window manager (SubstructureRedirect) and
@@ -50,7 +55,8 @@ func runFakeWM(t *testing.T, display string, monitors []image.Rectangle) *wmLog 
 		return a.Atom
 	}
 	wmState, fullscreen := atom("_NET_WM_STATE"), atom("_NET_WM_STATE_FULLSCREEN")
-	log := &wmLog{mapped: map[xproto.Window]bool{}, moved: map[xproto.Window]image.Point{}, fullscreen: map[xproto.Window]bool{}}
+	log := &wmLog{mapped: map[xproto.Window]bool{}, moved: map[xproto.Window]image.Point{}, fullscreen: map[xproto.Window]bool{},
+		mapRect: map[xproto.Window]image.Rectangle{}, mapFullscreen: map[xproto.Window]bool{}}
 	t.Cleanup(func() { c.Close() })
 
 	go func() {
@@ -66,6 +72,16 @@ func runFakeWM(t *testing.T, display string, monitors []image.Rectangle) *wmLog 
 			switch e := ev.(type) {
 			case xproto.MapRequestEvent:
 				log.mapped[e.Window] = true
+				if g, err := xproto.GetGeometry(c, xproto.Drawable(e.Window)).Reply(); err == nil {
+					log.mapRect[e.Window] = image.Rect(int(g.X), int(g.Y), int(g.X)+int(g.Width), int(g.Y)+int(g.Height))
+				}
+				if p, err := xproto.GetProperty(c, false, e.Window, wmState, xproto.AtomAtom, 0, 32).Reply(); err == nil {
+					for i := 0; i+4 <= len(p.Value); i += 4 {
+						if xproto.Atom(xgb.Get32(p.Value[i:])) == fullscreen {
+							log.mapFullscreen[e.Window] = true
+						}
+					}
+				}
 				xproto.MapWindow(c, e.Window)
 			case xproto.ConfigureRequestEvent:
 				var vals []uint32
@@ -228,5 +244,16 @@ check:
 	}
 	if !got[left.Min] || !got[right.Min] {
 		t.Errorf("окна должны просить положение (0,0) и (800,0), а просили %v", log.moved)
+	}
+	// Already before mapping each window covers its monitor and says it is fullscreen.
+	rects := map[image.Rectangle]bool{}
+	for win := range log.mapped {
+		rects[log.mapRect[win]] = true
+		if !log.mapFullscreen[win] {
+			t.Errorf("окно %d показано без _NET_WM_STATE_FULLSCREEN в свойствах", win)
+		}
+	}
+	if !rects[left] || !rects[right] {
+		t.Errorf("до показа окна должны занимать %v и %v, а занимали %v", left, right, log.mapRect)
 	}
 }

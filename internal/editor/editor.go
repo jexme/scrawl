@@ -250,7 +250,8 @@ func newMonitor(cfg Config, f *screencast.Frame, finish func()) *monitor {
 func (m *monitor) loop() {
 	w := new(app.Window)
 	m.win.Store(w)
-	w.Option(app.Title("scrawl"), app.FullscreenAt(m.frame.X, m.frame.Y))
+	fs := m.frameSize()
+	w.Option(app.Title("scrawl"), app.FullscreenAt(m.frame.X, m.frame.Y), app.FullscreenSize(fs.X, fs.Y))
 	var ops op.Ops
 	for {
 		switch e := w.Event().(type) {

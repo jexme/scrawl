@@ -90,7 +90,7 @@
  	if int(size) >= len(x.utf8Buf) {
 --- a/app/os.go
 +++ b/app/os.go
-@@ -49,6 +49,10 @@
+@@ -49,6 +49,15 @@
  	TopMost bool
  	// Focused reports whether the window is focused.
  	Focused bool
@@ -98,6 +98,11 @@
 +	// this position in the compositor's coordinate space for Fullscreen mode.
 +	// Supported on Wayland and X11; ignored elsewhere.
 +	OutputPos *image.Point
++	// OutputSize, if not zero, is the size in pixels of the monitor selected by
++	// OutputPos. On X11 a Fullscreen window is created with this size at
++	// OutputPos, so it covers the monitor even if the window manager does not
++	// make it fullscreen. Ignored elsewhere.
++	OutputSize image.Point
  	// decoHeight is the height of the fallback decoration for platforms such
  	// as Wayland that may need fallback client-side decorations.
  	decoHeight unit.Dp
@@ -245,7 +250,7 @@
  func (w *window) WriteClipboard(mime string, s []byte) {
 --- a/app/os_x11.go
 +++ b/app/os_x11.go
-@@ -184,6 +184,13 @@
+@@ -184,8 +184,17 @@
  			fallthrough
  		default:
  			w.config.Mode = Fullscreen
@@ -258,10 +263,72 @@
 +			}
  			w.sendWMStateEvent(_NET_WM_STATE_ADD, w.atoms.wmStateFullscreen, 0)
  		}
++		w.setTitle(prev, cnf)
++		w.config.Title = cnf.Title
  	case Minimized:
+ 		switch prev.Mode {
+ 		case Minimized, Fullscreen:
+@@ -883,8 +892,21 @@
+ 		background_pixmap: C.None,
+ 		override_redirect: C.False,
+ 	}
++	// A fullscreen window on a given monitor is created right there and, when the
++	// monitor size is known, with its size: if the window manager does not make it
++	// fullscreen, it still covers the monitor instead of being a default-sized
++	// window in its corner.
++	var pos image.Point
++	size := cnf.Size
++	fullscreenAt := cnf.Mode == Fullscreen && cnf.OutputPos != nil
++	if fullscreenAt {
++		pos = *cnf.OutputPos
++		if cnf.OutputSize.X > 0 && cnf.OutputSize.Y > 0 {
++			size = cnf.OutputSize
++		}
++	}
+ 	win := C.XCreateWindow(dpy, C.XDefaultRootWindow(dpy),
+-		0, 0, C.uint(cnf.Size.X), C.uint(cnf.Size.Y),
++		C.int(pos.X), C.int(pos.Y), C.uint(size.X), C.uint(size.Y),
+ 		0, C.CopyFromParent, C.InputOutput, nil,
+ 		C.CWEventMask|C.CWBackPixmap|C.CWOverrideRedirect, &swa)
+ 
+@@ -895,7 +917,7 @@
+ 		xkbEventBase: xkbEventBase,
+ 		wakeups:      make(chan struct{}, 1),
+ 		dispatchFns:  make(chan func(), 20),
+-		config:       Config{Size: cnf.Size},
++		config:       Config{Size: size},
+ 	}
+ 	w.handler = x11EventHandler{w: w, xev: new(C.XEvent), text: make([]byte, 4)}
+ 	w.notify.read = pipe[0]
+@@ -941,6 +963,25 @@
+ 		w.ibus, _ = ibus.Start(C.GoString(C.XDisplayString(dpy)), (*ibusEventHandler)(w))
+ 	}
+ 
++	if fullscreenAt {
++		// The position is the user's choice: without this the window manager
++		// may place the window by its own rules.
++		var shints C.XSizeHints
++		shints.flags = C.USPosition | C.USSize
++		shints.x, shints.y = C.int(pos.X), C.int(pos.Y)
++		shints.width, shints.height = C.int(size.X), C.int(size.Y)
++		C.XSetWMNormalHints(dpy, win, &shints)
++		// Before the window is mapped its state is set by the property itself
++		// (EWMH): the window manager reads it when it takes the window and shows
++		// it fullscreen from the start. The _NET_WM_STATE message sent after
++		// mapping (in Configure) may come too early and be dropped: with some
++		// window managers (GNOME on X11) the overlay then stayed an 800x600
++		// window in the corner of the monitor.
++		state := []C.long{C.long(w.atoms.wmStateFullscreen)}
++		C.XChangeProperty(dpy, win, w.atoms.wmState, w.atoms.atom, 32, C.PropModeReplace,
++			(*C.uchar)(unsafe.Pointer(&state[0])), C.int(len(state)))
++	}
++
+ 	// make the window visible on the screen
+ 	C.XMapWindow(dpy, win)
+ 	w.Configure(options)
 --- a/app/window.go
 +++ b/app/window.go
-@@ -980,6 +980,16 @@
+@@ -980,6 +980,24 @@
  	}
  }
  
@@ -272,6 +339,14 @@
 +	return func(_ unit.Metric, cnf *Config) {
 +		cnf.Mode = Fullscreen
 +		cnf.OutputPos = &image.Point{X: x, Y: y}
++	}
++}
++
++// FullscreenSize gives the size in pixels of the monitor chosen by
++// FullscreenAt. It is used on X11 only, see Config.OutputSize.
++func FullscreenSize(w, h int) Option {
++	return func(_ unit.Metric, cnf *Config) {
++		cnf.OutputSize = image.Point{X: w, Y: h}
 +	}
 +}
 +
