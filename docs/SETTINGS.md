@@ -48,7 +48,7 @@ Example:
 | `keys` | object | overlay keys, see below |
 | `language` | `auto`, `ru`, `en`, `zh`, `es`, `pt`, `ja`, `de`, `fr`, `ko` | interface language (Russian, English, Chinese, Spanish, Portuguese, Japanese, German, French, Korean); `auto` follows the system locale. Regional forms such as `zh-CN` or `pt_BR` are accepted |
 | `tray_icon` | `true`, `false` | the notification-area icon (Linux): a screenshot starts it if it is not running, and its first start turns on autostart. `false` hides it for good (the "Hide the icon" menu item sets it); `scrawl -tray` run by hand sets it back to `true` |
-| `check_updates` | `false`, `true` | ask GitHub Releases for a new version when the settings window and the tray icon start. This is the only network access of the program; the "Check now" button works either way |
+| `check_updates` | `false`, `true` | ask GitHub Releases for a new version when the settings window and the tray icon start. This is the only network access of the program besides the update itself; the "Check now" button works either way. When a newer version is found, "Install" downloads it, checks its SHA-256 and installs it: the `.deb` through `pkexec` (the system asks for the administrator password), the archive build and Windows by replacing the file; the tray icon then restarts by itself |
 
 ### Keys
 

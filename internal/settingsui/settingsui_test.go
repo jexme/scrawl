@@ -777,6 +777,65 @@ func TestUpdateButtonAndSwitch(t *testing.T) {
 	}
 }
 
+func TestInstallButtonAfterCheck(t *testing.T) {
+	s := testState(t)
+	oldCheck, oldCan, oldInstall := checkUpdate, canInstall, installUpdate
+	defer func() { checkUpdate, canInstall, installUpdate = oldCheck, oldCan, oldInstall }()
+	checkUpdate = func() (update.Result, error) {
+		return update.Result{Latest: "v9.9.9", Newer: true, Comparable: true}, nil
+	}
+
+	// This copy cannot update itself: no button.
+	canInstall = func(update.Result) bool { return false }
+	s.update.btn.Click()
+	s.layout(frameContext(700, 650))
+	waitDone(t, &s.update)
+	if s.available() != nil {
+		t.Fatal("кнопки установки быть не должно")
+	}
+
+	canInstall = func(r update.Result) bool { return r.Latest == "v9.9.9" }
+	s.update.btn.Click()
+	s.layout(frameContext(700, 650))
+	waitDone(t, &s.update)
+	if r := s.available(); r == nil || r.Latest != "v9.9.9" {
+		t.Fatalf("после проверки должна появиться установка v9.9.9: %v", r)
+	}
+
+	// A failed install keeps the button for another try.
+	installUpdate = func(update.Result, func(string)) (string, error) { return "", errors.New("нет пароля") }
+	s.install.btn.Click()
+	s.layout(frameContext(700, 650))
+	waitDone(t, &s.install)
+	if msg, failed, _ := s.install.status(); !failed || msg != "нет пароля" || s.available() == nil {
+		t.Errorf("ошибка установки: %q %v, кнопка %v", msg, failed, s.available())
+	}
+
+	var got string
+	installUpdate = func(r update.Result, progress func(string)) (string, error) {
+		got = r.Latest
+		progress("скачивание")
+		return "установлена " + r.Latest, nil
+	}
+	s.install.btn.Click()
+	s.layout(frameContext(700, 650))
+	waitDone(t, &s.install)
+	if msg, failed, _ := s.install.status(); got != "v9.9.9" || failed || msg != "установлена v9.9.9" {
+		t.Errorf("установка: версия %q, сообщение %q, ошибка %v", got, msg, failed)
+	}
+	if s.available() != nil {
+		t.Error("после установки кнопка пропадает")
+	}
+	// A new check does not offer the same version again: the running process is still the old one.
+	s.update.btn.Click()
+	s.layout(frameContext(700, 650))
+	waitDone(t, &s.update)
+	if s.available() != nil {
+		t.Error("уже установленную версию не предлагают снова")
+	}
+	s.layout(frameContext(700, 650))
+}
+
 // TestDocSettingsImages draws the settings window in two languages for the README
 // (the directory is in the SCRAWL_DOC_IMAGES variable).
 func TestDocSettingsImages(t *testing.T) {

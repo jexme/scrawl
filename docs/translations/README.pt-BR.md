@@ -64,7 +64,7 @@ Outros sistemas: [Windows](#windows-10-e-11), outras distribuições Linux (um a
 
 **Do seu jeito**
 - Uma janela de configurações para quase tudo: teclas, cores, ferramentas padrão, aparência da seleção, nome e formato dos arquivos e idioma da interface (9 idiomas: inglês, russo, chinês, espanhol, português, japonês, alemão, francês, coreano).
-- Ícone na bandeja com início automático, um botão para definir a tecla de atalho e uma verificação de atualizações opcional (desativada por padrão).
+- Ícone na bandeja com início automático, um botão para definir a tecla de atalho e uma verificação de atualizações opcional (desativada por padrão); uma versão nova se instala pela janela de configurações com um botão.
 
 ## Status
 
@@ -255,7 +255,7 @@ Abra pela barra de ferramentas (engrenagem), com `scrawl -settings` ou pelo menu
 
 - As imagens vão para `~/Pictures/Screenshots` (mude nas configurações), com nomes como `scrawl-20260131-142501.png`.
 - Configurações: `~/.config/scrawl/`. Tokens dos monitores, última área e coleção: `~/.cache/scrawl/`.
-- O Scrawl nunca acessa a internet por conta própria. A única requisição de rede do programa é a verificação de atualizações, opcional e desativada por padrão: ela pergunta ao GitHub qual é a última versão e, além dos cabeçalhos HTTP habituais, envia apenas a versão do programa.
+- O Scrawl nunca acessa a internet por conta própria. O programa só faz dois tipos de requisição de rede: a verificação de atualizações, opcional e desativada por padrão, que pergunta ao GitHub qual é a última versão, e o download de uma versão nova quando você clica em "Instalar" nas configurações. Além dos cabeçalhos HTTP habituais, elas enviam apenas a versão do programa. Um arquivo baixado só é instalado se o SHA-256 dele conferir com as somas publicadas na versão.
 - As capturas não saem do seu computador a menos que você as cole em outro lugar.
 
 ## Linha de comando

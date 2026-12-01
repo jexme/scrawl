@@ -35,3 +35,12 @@ func Acquire(name string) (bool, error) {
 	held = append(held, f)
 	return true, nil
 }
+
+// ReleaseAll gives up every lock taken by this process, so that a new copy of the program
+// started right now can take them (the tray restarting itself after an update).
+func ReleaseAll() {
+	for _, f := range held {
+		f.Close()
+	}
+	held = nil
+}

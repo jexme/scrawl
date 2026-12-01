@@ -63,7 +63,7 @@ Autres systèmes : [Windows](#windows-10-et-11), autres distributions Linux (une
 
 **À votre façon**
 - Une fenêtre de réglages pour presque tout : touches, couleurs, outils par défaut, aspect de la sélection, nom et format des fichiers, et langue de l'interface (9 langues : anglais, russe, chinois, espagnol, portugais, japonais, allemand, français, coréen).
-- Une icône dans la zone de notification avec démarrage automatique, un bouton pour définir le raccourci de lancement et une vérification des mises à jour facultative (désactivée par défaut).
+- Une icône dans la zone de notification avec démarrage automatique, un bouton pour définir le raccourci de lancement et une vérification des mises à jour facultative (désactivée par défaut) ; une nouvelle version s'installe depuis la fenêtre des réglages d'un seul bouton.
 
 ## État
 
@@ -253,7 +253,7 @@ Ouvrez-les depuis la barre d'outils (engrenage), avec `scrawl -settings` ou depu
 
 - Les images vont dans `~/Pictures/Screenshots` (modifiable dans les réglages), nommées par exemple `scrawl-20260131-142501.png`.
 - Réglages : `~/.config/scrawl/`. Jetons des écrans, dernière zone et collection : `~/.cache/scrawl/`.
-- Scrawl ne se connecte jamais à Internet de lui-même. La seule requête réseau du programme est la vérification des mises à jour, facultative et désactivée par défaut : elle demande à GitHub la dernière version et n'envoie, en dehors des en-têtes HTTP habituels, que la version du programme.
+- Scrawl ne se connecte jamais à Internet de lui-même. Le programme ne fait que deux sortes de requêtes réseau : la vérification des mises à jour, facultative et désactivée par défaut, qui demande à GitHub la dernière version, et le téléchargement d'une nouvelle version quand vous cliquez sur « Installer » dans les réglages. En dehors des en-têtes HTTP habituels, elles n'envoient que la version du programme. Un fichier téléchargé n'est installé que si sa somme SHA-256 correspond à celles publiées avec la version.
 - Les captures ne quittent pas votre ordinateur, sauf si vous les collez quelque part.
 
 ## Ligne de commande

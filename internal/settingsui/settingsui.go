@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 
 	"gioui.org/app"
@@ -28,6 +29,7 @@ import (
 	"github.com/jexme/scrawl/internal/i18n"
 	"github.com/jexme/scrawl/internal/screencast"
 	"github.com/jexme/scrawl/internal/settings"
+	"github.com/jexme/scrawl/internal/update"
 	"github.com/jexme/scrawl/internal/version"
 	"github.com/jexme/scrawl/internal/windowerr"
 )
@@ -100,14 +102,20 @@ type state struct {
 	shownTab   int                // the tab whose content was drawn in the last frame
 	checkUpd   widget.Bool        // check for updates at startup
 	update     task               // update check
-	autostart  widget.Bool        // launch the tray icon at login
-	trayIcon   widget.Bool        // show the tray icon (Linux)
-	autoErr    string
-	keyRows    []*keyRow
-	capturing  *keyRow // the row waiting for a key press
-	capTag     bool    // focus tag for key capture
-	dirErr     string
-	prefixErr  string
+	install    task               // installing the version the check found
+	// avail is the newer version the last check found, if this copy can install it; set by
+	// the check's goroutine, so under availMu. installed: it is installed, the button is gone.
+	availMu   sync.Mutex
+	avail     *update.Result
+	installed bool
+	autostart widget.Bool // launch the tray icon at login
+	trayIcon  widget.Bool // show the tray icon (Linux)
+	autoErr   string
+	keyRows   []*keyRow
+	capturing *keyRow // the row waiting for a key press
+	capTag    bool    // focus tag for key capture
+	dirErr    string
+	prefixErr string
 }
 
 // newShaper builds the fonts for the UI language: for Chinese, Japanese and
@@ -294,6 +302,9 @@ func (s *state) apply(gtx layout.Context) {
 	}
 	if s.update.btn.Clicked(gtx) {
 		s.checkNow()
+	}
+	if s.install.btn.Clicked(gtx) {
+		s.installNow()
 	}
 	s.trayIcon.Update(gtx)
 	if want := s.trayIcon.Value; want != s.store.Get().TrayIcon {
@@ -598,7 +609,37 @@ func (s *state) checkNow() {
 		if err != nil {
 			return "", err
 		}
+		s.availMu.Lock()
+		s.avail = nil
+		if !s.installed && canInstall(res) {
+			s.avail = &res
+		}
+		s.availMu.Unlock()
 		return res.Message(), nil
+	})
+}
+
+// available returns the version the install button offers, or nil.
+func (s *state) available() *update.Result {
+	s.availMu.Lock()
+	defer s.availMu.Unlock()
+	return s.avail
+}
+
+// installNow downloads and installs the version found by the check, in the background.
+func (s *state) installNow() {
+	r := s.available()
+	if r == nil {
+		return
+	}
+	s.start(&s.install, func(progress func(string)) (string, error) {
+		msg, err := installUpdate(*r, progress)
+		if err == nil {
+			s.availMu.Lock()
+			s.installed, s.avail = true, nil
+			s.availMu.Unlock()
+		}
+		return msg, err
 	})
 }
 
@@ -985,7 +1026,37 @@ func (s *state) updateControl() layout.Widget {
 			layout.Rigid(s.checkbox(&s.checkUpd, i18n.T("Check when the settings window and the tray icon start"))),
 			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
 			layout.Rigid(s.taskControl(&s.update, i18n.T("Check now"))),
+			layout.Rigid(s.installControl()),
 		)
+	}
+}
+
+// installControl is the button that installs the version found by the check, and its
+// progress; after a successful install only the message stays.
+func (s *state) installControl() layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		msg, failed, running := s.install.status()
+		r := s.available()
+		var w layout.Widget
+		switch {
+		case r != nil || running:
+			label := i18n.T("Install the new version")
+			if r != nil {
+				label = fmt.Sprintf(i18n.T("Install %s"), r.Latest)
+			}
+			w = s.taskControl(&s.install, label)
+		case msg != "":
+			c := mutedColor
+			if failed {
+				c = errorColor
+			}
+			w = s.label(material.Caption, msg, c)
+		default:
+			return layout.Dimensions{}
+		}
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+			layout.Rigid(w))
 	}
 }
 
@@ -1187,7 +1258,7 @@ func (s *state) tabs() []settingsTab {
 	)
 	about := []layout.Widget{
 		s.row("Scrawl "+version.String(), version.Home, nil),
-		s.row(i18n.T("Updates"), i18n.T("The only place where the program goes online: a request to GitHub Releases. Off by default; the button works even when the check is off."),
+		s.row(i18n.T("Updates"), i18n.T("The only place where the program goes online: requests to GitHub Releases, to check and, when you press Install, to download the new version. Off by default; the buttons work even when the check is off."),
 			s.updateControl()),
 	}
 

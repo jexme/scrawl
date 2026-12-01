@@ -71,7 +71,7 @@ Other systems: [Windows](#windows-10-and-11), other Linux distributions (a relea
 
 **Make it yours**
 - A settings window for almost everything: keys, colours, default tools, the look of the selection, file names and format, and the interface language (9 languages: English, Russian, Chinese, Spanish, Portuguese, Japanese, German, French, Korean).
-- A tray icon with autostart, a hotkey button, and an optional update check (off by default).
+- A tray icon with autostart, a hotkey button, and an optional update check (off by default); a newer version installs from the settings window with one button.
 
 ## Status
 
@@ -293,8 +293,8 @@ Every key is described in the [settings reference](docs/SETTINGS.md).
 
 - Images go to `~/Pictures/Screenshots` (change it in the settings), named like `scrawl-20260131-142501.png`.
 - Settings: `~/.config/scrawl/`. Monitor tokens, the last area and the collection: `~/.cache/scrawl/`.
-- Scrawl never goes online by itself. The only network request in the program is
-  the optional update check (off by default); it asks GitHub for the latest release, and the only thing it sends besides the usual HTTP headers is the program version.
+- Scrawl never goes online by itself. The only network requests in the program are
+  the optional update check (off by default), which asks GitHub for the latest release, and the download of a new version when you press "Install" in the settings; besides the usual HTTP headers they send only the program version. A downloaded file is installed only if its SHA-256 matches the checksums published with the release.
 - Screenshots never leave your computer unless you paste them somewhere.
 
 ## Command line

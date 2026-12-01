@@ -30,3 +30,12 @@ func Acquire(name string) (bool, error) {
 	held = append(held, h)
 	return true, nil
 }
+
+// ReleaseAll gives up every mutex held by this process, so that a new copy of the program
+// started right now can take them (the tray restarting itself after an update).
+func ReleaseAll() {
+	for _, h := range held {
+		windows.CloseHandle(h)
+	}
+	held = nil
+}

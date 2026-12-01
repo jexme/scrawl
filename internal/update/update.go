@@ -1,7 +1,8 @@
 // Package update checks whether a new version has been released, by querying GitHub Releases.
 // This is the only place where the program goes online: the check is off
 // by default, is run by a button or (if enabled) at tray icon and settings window startup,
-// and sends nothing except a User-Agent header with the version.
+// and sends nothing except a User-Agent header with the version. Install (install.go)
+// downloads a release only when the user presses the button for it.
 package update
 
 import (
@@ -32,13 +33,22 @@ type Result struct {
 	URL        string // release page
 	Newer      bool   // Latest is newer than the current version
 	Comparable bool   // the current version could be compared (developer builds have none)
+	Assets     []Asset
+}
+
+// Asset is a file attached to a release.
+type Asset struct {
+	Name string `json:"name"`
+	URL  string `json:"browser_download_url"`
+	Size int64  `json:"size"`
 }
 
 type release struct {
-	TagName    string `json:"tag_name"`
-	HTMLURL    string `json:"html_url"`
-	Prerelease bool   `json:"prerelease"`
-	Draft      bool   `json:"draft"`
+	TagName    string  `json:"tag_name"`
+	HTMLURL    string  `json:"html_url"`
+	Prerelease bool    `json:"prerelease"`
+	Draft      bool    `json:"draft"`
+	Assets     []Asset `json:"assets"`
 }
 
 // Check requests the releases and compares the best one with the current version current.
@@ -97,7 +107,7 @@ func Check(ctx context.Context, current string) (Result, error) {
 		// Only pre-releases exist and this build is a final release: nothing newer.
 		return Result{Latest: current, Comparable: true}, nil
 	}
-	res := Result{Latest: best.TagName, URL: best.HTMLURL}
+	res := Result{Latest: best.TagName, URL: best.HTMLURL, Assets: best.Assets}
 	if newer, ok := Newer(best.TagName, current); ok {
 		res.Newer, res.Comparable = newer, true
 	}
@@ -237,7 +247,9 @@ func (r Result) Message() string {
 	switch {
 	case r.Newer:
 		msg := fmt.Sprintf(i18n.T("A new version %s is available: %s"), r.Latest, r.URL)
-		if exe, err := os.Executable(); err == nil {
+		if CanInstall(r) {
+			msg += "\n" + i18n.T("It can be installed from the settings window, Updates section.")
+		} else if exe, err := os.Executable(); err == nil {
 			if hint := InstallHint(exe, runtime.GOOS); hint != "" {
 				msg += "\n" + hint
 			}

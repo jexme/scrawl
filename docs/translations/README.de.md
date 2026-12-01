@@ -63,7 +63,7 @@ unten [Installation](#installation).
 
 **Nach eigenem Geschmack**
 - Ein Einstellungsfenster für fast alles: Tasten, Farben, Standardwerkzeuge, Aussehen der Auswahl, Dateinamen und -format sowie Sprache der Oberfläche (9 Sprachen: Englisch, Russisch, Chinesisch, Spanisch, Portugiesisch, Japanisch, Deutsch, Französisch, Koreanisch).
-- Ein Tray-Symbol mit Autostart, eine Schaltfläche zum Festlegen des Tastenkürzels und eine optionale Update-Prüfung (standardmäßig aus).
+- Ein Tray-Symbol mit Autostart, eine Schaltfläche zum Festlegen des Tastenkürzels und eine optionale Update-Prüfung (standardmäßig aus); eine neue Version lässt sich im Einstellungsfenster mit einer Schaltfläche installieren.
 
 ## Status
 
@@ -252,7 +252,7 @@ Machen Sie die erste Aufnahme und drücken Sie `A`. Machen Sie die nächste: Der
 
 - Bilder landen in `~/Pictures/Screenshots` (in den Einstellungen änderbar) und heißen etwa `scrawl-20260131-142501.png`.
 - Einstellungen: `~/.config/scrawl/`. Monitor-Token, letzter Bereich und Sammlung: `~/.cache/scrawl/`.
-- Scrawl geht nie von selbst ins Internet. Die einzige Netzwerkanfrage des Programms ist die optionale Update-Prüfung (standardmäßig aus): Sie fragt GitHub nach dem neuesten Release und sendet außer den üblichen HTTP-Headern nur die Programmversion.
+- Scrawl geht nie von selbst ins Internet. Netzwerkanfragen gibt es im Programm nur zwei: die optionale Update-Prüfung (standardmäßig aus), die GitHub nach dem neuesten Release fragt, und den Download einer neuen Version, wenn Sie in den Einstellungen auf „Installieren“ klicken. Außer den üblichen HTTP-Headern senden sie nur die Programmversion. Eine heruntergeladene Datei wird nur installiert, wenn ihre SHA-256-Prüfsumme mit den im Release veröffentlichten übereinstimmt.
 - Screenshots verlassen Ihren Rechner nicht, solange Sie sie nicht selbst irgendwo einfügen.
 
 ## Kommandozeile

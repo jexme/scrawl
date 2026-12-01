@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gioui.org/app"
@@ -33,6 +34,7 @@ import (
 
 func main() {
 	i18n.SetLanguage(settings.Load().Language) // before the flags: they have descriptions too
+	update.RemoveOld()                         // scrawl.exe.old after an update on Windows
 	fonts.Preload(i18n.Language())             // the font for CJK glyphs loads while the capture is in progress
 	setup := flag.Bool("setup", false, i18n.T("pick the monitors again (shows GNOME dialogs)"))
 	verbose := flag.Bool("v", false, i18n.T("print timings"))
@@ -305,6 +307,15 @@ func runTray(exitAfter time.Duration, bare, autostartLaunch bool) (alreadyRunnin
 	if exitAfter > 0 {
 		time.AfterFunc(exitAfter, closeStop)
 	}
+	// After an update the binary on disk is a new file: the tray restarts from it, so its
+	// menu, version and update checks are the new version's too.
+	var restart atomic.Bool
+	go func() {
+		if waitReplaced(exe, stop) {
+			restart.Store(true)
+			closeStop()
+		}
+	}()
 	var hide func()
 	if hidable {
 		hide = func() {
@@ -341,7 +352,42 @@ func runTray(exitAfter time.Duration, bare, autostartLaunch bool) (alreadyRunnin
 	if err != nil {
 		fatal("%s: %v", i18n.T("tray icon"), err)
 	}
+	if restart.Load() {
+		singleton.ReleaseAll()
+		cmd := exec.Command(exe, "-tray", "-autostart")
+		detach(cmd)
+		if err := cmd.Start(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+	}
 	return false
+}
+
+// waitReplaced returns true once the file at exe is no longer the file this process started
+// from (an update put a new one there) and the new one has been there for a moment; false
+// when stop closes first.
+func waitReplaced(exe string, stop <-chan struct{}) bool {
+	start, err := os.Stat(exe)
+	if err != nil {
+		return false
+	}
+	seen := 0
+	for {
+		select {
+		case <-stop:
+			return false
+		case <-time.After(2 * time.Second):
+		}
+		fi, err := os.Stat(exe)
+		if err != nil || os.SameFile(start, fi) {
+			seen = 0
+			continue
+		}
+		// Seen twice: the installer has finished writing.
+		if seen++; seen >= 2 {
+			return true
+		}
+	}
 }
 
 // watchUpdates checks for a new version when the tray icon starts and then once a day;

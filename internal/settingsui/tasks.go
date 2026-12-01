@@ -34,6 +34,10 @@ var (
 	currentHotkey   = hotkey.Current
 	hotkeyBinary    = hotkey.PreferredBinary
 	checkUpdate     = func() (update.Result, error) { return update.Check(context.Background(), version.String()) }
+	canInstall      = update.CanInstall
+	installUpdate   = func(r update.Result, progress func(string)) (string, error) {
+		return update.Install(context.Background(), r, progress)
+	}
 	autostartOn     = autostart.Enabled
 	autostartEnable = autostart.Enable
 	autostartOff    = autostart.Disable

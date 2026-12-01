@@ -19,6 +19,10 @@ func init() {
 	checkUpdate = func() (update.Result, error) {
 		return update.Result{}, errors.New("тест не ходит в сеть")
 	}
+	canInstall = func(update.Result) bool { return false }
+	installUpdate = func(update.Result, func(string)) (string, error) {
+		return "", errors.New("тест ничего не устанавливает")
+	}
 	x11Session = func() bool { return false }
 	fontAvailable = func(string) bool { return true }
 	grantPermission = func() error { return nil }

@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"os/exec"
 
 	"golang.org/x/sys/windows"
 
@@ -35,6 +36,9 @@ func showAlreadyRunning(running string) {
 	m, _ := windows.UTF16PtrFromString(msg)
 	windows.MessageBox(0, m, t, windows.MB_OK|windows.MB_ICONINFORMATION|windows.MB_SETFOREGROUND)
 }
+
+// detach: a GUI process started from the tray already outlives it on Windows.
+func detach(*exec.Cmd) {}
 
 // ensureTray does nothing here: on Windows the tray is what a bare start runs.
 func ensureTray() {}
