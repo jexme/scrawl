@@ -305,7 +305,8 @@ var ja = map[string]string{
 	"Scrawl is already running. Quit it from the tray icon menu, then start the new version.":                              "Scrawl はすでに起動しています。通知領域のアイコンのメニューから終了してから、新しいバージョンを起動してください。",
 	"could not put the icon in the notification area: %v":                                                                  "通知領域にアイコンを置けませんでした: %v",
 
-	"could not open the window: %v":                                                                                  "ウィンドウを開けませんでした: %v",
+	"could not open the window: %v": "ウィンドウを開けませんでした: %v",
+	"the GPU driver could not open the window (%v); starting again with Mesa software rendering":                     "グラフィックドライバーがウィンドウを開けませんでした (%v)。Mesa のソフトウェアレンダリングで再起動します",
 	"To update: sudo apt update && sudo apt install --only-upgrade scrawl":                                           "更新方法: sudo apt update && sudo apt install --only-upgrade scrawl",
 	"To update: download the new archive and run its install.sh":                                                     "更新方法: 新しいアーカイブをダウンロードして install.sh を実行してください",
 	"To update: scoop update scrawl (or install again from the new manifest address)":                                "更新方法: scoop update scrawl（または新しいマニフェストのアドレスから再インストール）",

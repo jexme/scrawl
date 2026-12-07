@@ -305,7 +305,8 @@ var ru = map[string]string{
 	"Scrawl is already running. Quit it from the tray icon menu, then start the new version.":                              "Scrawl уже запущен. Выйдите из него через меню значка в области уведомлений и запустите новую версию.",
 	"could not put the icon in the notification area: %v":                                                                  "не удалось поместить значок в область уведомлений: %v",
 
-	"could not open the window: %v":                                                                                  "не удалось открыть окно: %v",
+	"could not open the window: %v": "не удалось открыть окно: %v",
+	"the GPU driver could not open the window (%v); starting again with Mesa software rendering":                     "драйвер видеокарты не смог открыть окно (%v); перезапуск с программной отрисовкой Mesa",
 	"To update: sudo apt update && sudo apt install --only-upgrade scrawl":                                           "Обновление: sudo apt update && sudo apt install --only-upgrade scrawl",
 	"To update: download the new archive and run its install.sh":                                                     "Обновление: скачайте новый архив и запустите его install.sh",
 	"To update: scoop update scrawl (or install again from the new manifest address)":                                "Обновление: scoop update scrawl (или установите заново по адресу нового манифеста)",

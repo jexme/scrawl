@@ -305,7 +305,8 @@ var zh = map[string]string{
 	"Scrawl is already running. Quit it from the tray icon menu, then start the new version.":                              "Scrawl 已在运行。请先从通知区域图标的菜单中退出它，然后启动新版本。",
 	"could not put the icon in the notification area: %v":                                                                  "无法将图标放入通知区域：%v",
 
-	"could not open the window: %v":                                                                                  "无法打开窗口：%v",
+	"could not open the window: %v": "无法打开窗口：%v",
+	"the GPU driver could not open the window (%v); starting again with Mesa software rendering":                     "显卡驱动无法打开窗口（%v）；改用 Mesa 软件渲染重新启动",
 	"To update: sudo apt update && sudo apt install --only-upgrade scrawl":                                           "更新方法：sudo apt update && sudo apt install --only-upgrade scrawl",
 	"To update: download the new archive and run its install.sh":                                                     "更新方法：下载新的压缩包并运行其中的 install.sh",
 	"To update: scoop update scrawl (or install again from the new manifest address)":                                "更新方法：scoop update scrawl（或使用新清单的地址重新安装）",

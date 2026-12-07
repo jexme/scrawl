@@ -305,7 +305,8 @@ var ko = map[string]string{
 	"Scrawl is already running. Quit it from the tray icon menu, then start the new version.":                              "Scrawl이 이미 실행 중입니다. 알림 영역 아이콘의 메뉴에서 종료한 다음 새 버전을 실행하세요.",
 	"could not put the icon in the notification area: %v":                                                                  "알림 영역에 아이콘을 둘 수 없습니다: %v",
 
-	"could not open the window: %v":                                                                                  "창을 열 수 없습니다: %v",
+	"could not open the window: %v": "창을 열 수 없습니다: %v",
+	"the GPU driver could not open the window (%v); starting again with Mesa software rendering":                     "그래픽 드라이버가 창을 열지 못했습니다 (%v). Mesa 소프트웨어 렌더링으로 다시 시작합니다",
 	"To update: sudo apt update && sudo apt install --only-upgrade scrawl":                                           "업데이트 방법: sudo apt update && sudo apt install --only-upgrade scrawl",
 	"To update: download the new archive and run its install.sh":                                                     "업데이트 방법: 새 아카이브를 내려받아 install.sh를 실행하세요",
 	"To update: scoop update scrawl (or install again from the new manifest address)":                                "업데이트 방법: scoop update scrawl (또는 새 매니페스트 주소로 다시 설치)",

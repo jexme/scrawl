@@ -29,10 +29,17 @@ import (
 	"github.com/jexme/scrawl/internal/tray"
 	"github.com/jexme/scrawl/internal/update"
 	"github.com/jexme/scrawl/internal/version"
+	"github.com/jexme/scrawl/internal/windowerr"
 	"github.com/jexme/scrawl/internal/x11capture"
 )
 
+// welcomeEnv makes a restart on Mesa (see windowerr) open the guide again: by then the first
+// launch has already created the config file, so settings.FirstRun no longer says so.
+const welcomeEnv = "SCRAWL_WELCOME"
+
 func main() {
+	welcomeAgain := os.Getenv(welcomeEnv) != ""
+	os.Unsetenv(welcomeEnv)                    // processes started from here must not inherit it
 	i18n.SetLanguage(settings.Load().Language) // before the flags: they have descriptions too
 	update.RemoveOld()                         // scrawl.exe.old after an update on Windows
 	fonts.Preload(i18n.Language())             // the font for CJK glyphs loads while the capture is in progress
@@ -102,10 +109,11 @@ func main() {
 	// to capture with yet (no hotkey, on Wayland no monitors chosen), so the guide opens
 	// instead of a dark overlay with no explanation. The config file is created right away, so
 	// the guide appears once.
-	if runtime.GOOS == "linux" && len(os.Args) == 1 && settings.FirstRun() {
+	if runtime.GOOS == "linux" && len(os.Args) == 1 && (welcomeAgain || settings.FirstRun()) {
 		if ok, err := singleton.Acquire("scrawl-settings"); err == nil && !ok {
 			return
 		}
+		windowerr.RestartEnv = []string{welcomeEnv + "=1"}
 		store := settings.NewStore()
 		if err := settings.Save(store.Get()); err != nil {
 			fmt.Fprintln(os.Stderr, err)
